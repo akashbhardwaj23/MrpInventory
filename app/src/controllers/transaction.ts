@@ -1,12 +1,14 @@
 import Transaction from '../models/Transaction.js';
 import Product from '../models/Product.js';
 import Contact from '../models/Contact.js';
-import { transactionSchema } from '../validation/schemas.js';
+import { transactionSchema } from '../validations/schema.js';
+import { Request, Response } from 'express';
+import mongoose from 'mongoose';
 
 
-export const getTransactions = async (req, res) => {
+export const getTransactions = async (req: Request, res : Response) => {
     try {
-      const { 
+      let { 
         type, 
         startDate, 
         endDate, 
@@ -16,10 +18,27 @@ export const getTransactions = async (req, res) => {
         limit = 10 
       } = req.query;
       
-      const query = { businessId: req.user._id };
+      const query : {
+        businessId : string | undefined,
+        type? : 'sale' | 'purchase' | undefined,
+        customerId? : string,
+        vendorId? : string,
+        date? : {
+          $gte? : Date,
+          $lte? : Date
+        }
+      } = { businessId: req.user?.id };
+
+      type = type as string
+      startDate = startDate as string
+      endDate = endDate as string
+      customerId = customerId as string
+      vendorId = vendorId as string
+      limit = limit as number
+      page = page as number
       
       if (type && ['sale', 'purchase'].includes(type)) {
-        query.type = type;
+        query.type = type as 'sale'| 'purchase';
       }
       
       if (customerId) {
@@ -59,8 +78,8 @@ export const getTransactions = async (req, res) => {
 
 
 
-  export const createTransaction = async (req, res) => {
-    const session = await mongoose.startSession();
+  export const createTransaction = async (req : Request, res : Response) => {
+    const session = await mongoose.startSession()
     session.startTransaction();
   
     try {
@@ -70,7 +89,7 @@ export const getTransactions = async (req, res) => {
       if (validatedData.type === 'sale') {
         const customer = await Contact.findOne({
           _id: validatedData.customerId,
-          businessId: req.user._id,
+          businessId: req.user?.id,
           type: 'customer'
         });
         if (!customer) {
@@ -81,7 +100,7 @@ export const getTransactions = async (req, res) => {
       } else {
         const vendor = await Contact.findOne({
           _id: validatedData.vendorId,
-          businessId: req.user._id,
+          businessId: req.user?.id,
           type: 'vendor'
         });
         if (!vendor) {
@@ -97,7 +116,7 @@ export const getTransactions = async (req, res) => {
       for (const item of validatedData.products) {
         const product = await Product.findOne({
           _id: item.productId,
-          businessId: req.user._id
+          businessId: req.user?.id
         }).session(session);
   
         if (!product) {
@@ -132,7 +151,7 @@ export const getTransactions = async (req, res) => {
       const transactionData = {
         ...validatedData,
         totalAmount,
-        businessId: req.user._id
+        businessId: req.user?.id
       };
   
       const transaction = new Transaction(transactionData);
@@ -155,7 +174,7 @@ export const getTransactions = async (req, res) => {
         .populate('products.productId', 'name');
   
       res.status(201).json(populatedTransaction);
-    } catch (error) {
+    } catch (error : any) {
       await session.abortTransaction();
       
       if (error.name === 'ZodError') {

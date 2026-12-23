@@ -1,7 +1,7 @@
 import { Router } from "express";
-import { auth } from "../middlewares/auth";
-import { getContactHistoryById, getDashBoardData, getInventoryReport, getProductPerformace, getTransactionReport } from "../controllers/reports";
-import { getContactById } from "../controllers/contact";
+import { auth } from "../middlewares/auth.js";
+import { getContactHistoryById, getDashBoardData, getInventoryReport, getProductPerformace, getTransactionReport } from "../controllers/reports.js";
+import { getContactById } from "../controllers/contact.js";
 
 
 

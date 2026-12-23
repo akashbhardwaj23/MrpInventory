@@ -1,29 +1,35 @@
 import Transaction from '../models/Transaction.js';
 import Product from '../models/Product.js';
 import Contact from '../models/Contact.js';
+import { Request, Response } from 'express';
 
 
-export const getInventoryReport = async (req, res) => {
+export const getInventoryReport = async (req: Request, res: Response) => {
     try {
       const { lowStock } = req.query;
-      const query = { businessId: req.user._id };
+      const query : {
+        businessId : string | undefined,
+        stock? : {
+          $lte : number
+        }
+      } = { businessId: req.user?.id };
       
       if (lowStock) {
-        query.stock = { $lte: parseInt(lowStock) };
+        query.stock = { $lte: parseInt(lowStock as string) };
       }
   
       const products = await Product.find(query)
         .select('name category price stock')
         .sort({ stock: 1 });
   
-      const totalProducts = await Product.countDocuments({ businessId: req.user._id });
+      const totalProducts = await Product.countDocuments({ businessId: req.user?.id });
       const lowStockCount = await Product.countDocuments({
-        businessId: req.user._id,
+        businessId: req.user?.id,
         stock: { $lte: 10 }
       });
   
       const totalValue = await Product.aggregate([
-        { $match: { businessId: req.user._id } },
+        { $match: { businessId: req.user?.id } },
         { $group: { 
             _id: null, 
             total: { $sum: { $multiply: ['$price', '$stock'] } }
@@ -46,20 +52,33 @@ export const getInventoryReport = async (req, res) => {
 
 
 
-  export const getTransactionReport = async (req, res) => {
+  export const getTransactionReport = async (req: Request, res: Response) => {
     try {
-      const { 
+      let { 
         type, 
         startDate, 
         endDate, 
         groupBy = 'day' 
       } = req.query;
       
-      const matchQuery = { businessId: req.user._id };
+      const matchQuery: {
+        businessId : string | undefined,
+        type?: string | undefined,
+        date?: {
+          $gte? : Date,
+          $lte? : Date
+        },
+      } = { businessId: req.user?.id };
+
+      type = type as string
+      startDate = startDate as string
+      endDate = endDate as string
       
       if (type && ['sale', 'purchase'].includes(type)) {
         matchQuery.type = type;
       }
+
+      // let a = new Date(startDate)
       
       if (startDate || endDate) {
         matchQuery.date = {};
@@ -107,6 +126,7 @@ export const getInventoryReport = async (req, res) => {
         { $sort: { '_id.period': 1 } }
       ]);
   
+      //@ts-ignore
       const recentTransactions = await Transaction.find(matchQuery)
         .populate('customerId', 'name')
         .populate('vendorId', 'name')
@@ -130,28 +150,40 @@ export const getInventoryReport = async (req, res) => {
 
 
 
-export const getContactHistoryById = async (req, res) => {
+export const getContactHistoryById = async (req: Request, res: Response) => {
     try {
       const { contactId } = req.params;
-      const { startDate, endDate } = req.query;
+      let { startDate, endDate } = req.query;
   
       const contact = await Contact.findOne({
         _id: contactId,
-        businessId: req.user._id
+        businessId: req.user?.id
       });
   
       if (!contact) {
         return res.status(404).json({ error: 'Contact not found' });
       }
   
-      const query = { 
-        businessId: req.user._id,
+      const query : {
+        businessId : string | undefined,
+        date? : {
+          $gte : Date ,
+          $lte : Date
+        }
+      } = { 
+        businessId: req.user?.id,
         [contact.type === 'customer' ? 'customerId' : 'vendorId']: contactId
       };
+
+      startDate = startDate as string
+      endDate = endDate as string
   
       if (startDate || endDate) {
+        //@ts-ignore
         query.date = {};
+        //@ts-ignore
         if (startDate) query.date.$gte = new Date(startDate);
+        //@ts-ignore
         if (endDate) query.date.$lte = new Date(endDate);
       }
   
@@ -183,19 +215,32 @@ export const getContactHistoryById = async (req, res) => {
 
 
 
-  export const getProductPerformace = async (req, res) => {
+  export const getProductPerformace = async (req: Request, res: Response) => {
     try {
-      const { startDate, endDate, limit = 10 } = req.query;
+      let { startDate, endDate, limit = 10 } = req.query;
       
-      const matchQuery = { 
-        businessId: req.user._id,
+      const matchQuery : {
+        businessId : string | undefined,
+        type : 'sale' | 'purchase',
+        date? : {
+          $gte? : Date,
+          $lte? : Date
+        }
+
+      } = { 
+        businessId: req.user?.id,
         type: 'sale' 
       };
       
+
+      limit = limit as string
+      startDate = startDate as string
+      endDate = endDate as string
+
       if (startDate || endDate) {
         matchQuery.date = {};
-        if (startDate) matchQuery.date.$gte = new Date(startDate);
-        if (endDate) matchQuery.date.$lte = new Date(endDate);
+        if (startDate) matchQuery.date.$gte = new Date(startDate as string);
+        if (endDate) matchQuery.date.$lte = new Date(endDate as string);
       }
   
       const productPerformance = await Transaction.aggregate([
@@ -243,13 +288,9 @@ export const getContactHistoryById = async (req, res) => {
   }
 
 
-
-
-
-
-  export const getDashBoardData = async (req, res) => {
+  export const getDashBoardData = async (req : Request, res: Response) => {
     try {
-      const businessId = req.user._id;
+      const businessId = req.user?.id
       const today = new Date();
       const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
       const startOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate());

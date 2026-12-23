@@ -8,7 +8,7 @@ export const userRegistrationSchema = z.object({
   });
   
   export const loginSchema = z.object({
-    login: z.string().min(1, 'Username or email is required'),
+    email: z.string().min(1, 'Username or email is required'),
     password: z.string().min(1, 'Password is required'),
   });
   
@@ -23,10 +23,10 @@ export const userRegistrationSchema = z.object({
   export const contactSchema = z.object({
     name: z.string().min(1, 'Name is required'),
     phone: z.string().optional(),
-    email: z.string().email('Invalid email format').optional().or(z.literal('')),
+    email: z.email('Invalid email format').optional().or(z.literal('')),
     address: z.string().optional(),
     type: z.enum(['customer', 'vendor'], {
-      required_error: 'Type must be either customer or vendor'
+      error: 'Type must be either customer or vendor'
     }),
   });
   

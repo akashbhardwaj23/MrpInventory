@@ -1,20 +1,30 @@
+import { Request, Response } from 'express';
 import Product from '../models/Product.js';
-import { productSchema } from '../validation/schemas.js';
+import { productSchema } from '../validations/schema.js';
 
 
 
-export const getProducts = async (req, res) => {
+export const getProducts = async (req: Request, res: Response) => {
     try {
-      const { search, category, page = 1, limit = 10 } = req.query;
-      const query = { businessId: req.user._id };
+      let { search, category, page = 1, limit = 10 } = req.query;
+      const query: {
+        businessId: string | undefined,
+        category?: RegExp,
+        $text?: {
+          $search: string
+        },
+      } = { businessId: req.user?.id };
       
       if (search) {
-        query.$text = { $search: search };
+        query.$text = { $search: search as string };
       }
       
       if (category) {
-        query.category = new RegExp(category, 'i');
+        query.category = new RegExp(category as string, 'i');
       }
+
+      limit = limit as number
+      page = page as number
   
       const products = await Product.find(query)
         .limit(limit * 1)
@@ -35,11 +45,11 @@ export const getProducts = async (req, res) => {
   }
 
 
-export const getProductById = async (req, res) => {
+export const getProductById = async (req: Request, res: Response) => {
     try {
       const product = await Product.findOne({
         _id: req.params.id,
-        businessId: req.user._id
+        businessId: req.user?.id
       });
   
       if (!product) {
@@ -54,18 +64,18 @@ export const getProductById = async (req, res) => {
 
 
 
-export const createProducts = async (req, res) => {
+export const createProducts = async (req: Request, res: Response) => {
     try {
       const validatedData = productSchema.parse(req.body);
       
       const product = new Product({
         ...validatedData,
-        businessId: req.user._id
+        businessId: req.user?.id
       });
   
       await product.save();
       res.status(201).json(product);
-    } catch (error) {
+    } catch (error: any) {
       if (error.name === 'ZodError') {
         return res.status(400).json({ error: error.errors });
       }
@@ -73,12 +83,12 @@ export const createProducts = async (req, res) => {
     }
   }
 
-export const updateProduct = async (req, res) => {
+export const updateProduct = async (req: Request, res: Response) => {
     try {
       const validatedData = productSchema.parse(req.body);
       
       const product = await Product.findOneAndUpdate(
-        { _id: req.params.id, businessId: req.user._id },
+        { _id: req.params.id, businessId: req.user?.id },
         validatedData,
         { new: true, runValidators: true }
       );
@@ -88,7 +98,7 @@ export const updateProduct = async (req, res) => {
       }
   
       res.json(product);
-    } catch (error) {
+    } catch (error: any) {
       if (error.name === 'ZodError') {
         return res.status(400).json({ error: error.errors });
       }
@@ -96,11 +106,11 @@ export const updateProduct = async (req, res) => {
     }
   }
 
-export const deleteProduct = async (req, res) => {
+export const deleteProduct = async (req: Request, res: Response) => {
   try {
     const product = await Product.findOneAndDelete({
       _id: req.params.id,
-      businessId: req.user._id
+      businessId: req.user?.id
     });
 
     if (!product) {

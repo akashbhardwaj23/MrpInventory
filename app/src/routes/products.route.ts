@@ -1,17 +1,14 @@
 import { Router } from "express";
-import { auth } from "../middlewares/auth";
-import { createProducts, deleteProduct, getProductById, getProducts, updateProduct } from "../controllers/products";
+import { auth } from "../middlewares/auth.js";
+import { createProducts, deleteProduct, getProductById, getProducts, updateProduct } from "../controllers/products.js";
+import Product from "../models/Product.js";
 
 const router = Router();
 
 router.use(auth);
 
 
-
-
 router.get("/products", getProducts);
-
-
 
 router.get("/products/:id", getProductById);
 
@@ -32,6 +29,7 @@ router.patch('/:id/stock', async (req, res) => {
   
       const product = await Product.findOne({
         _id: req.params.id,
+        //@ts-ignore
         businessId: req.user._id
       });
   

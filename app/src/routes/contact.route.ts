@@ -1,6 +1,6 @@
 import { Router } from "express";
-import { auth } from "../middlewares/auth";
-import { createContact, deleteContact, getContactById, getContacts, updateContact } from "../controllers/contact";
+import { auth } from "../middlewares/auth.js";
+import { createContact, deleteContact, getContactById, getContacts, updateContact } from "../controllers/contact.js";
 
 
 

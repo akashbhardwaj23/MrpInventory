@@ -34,9 +34,12 @@ const contactSchema = new mongoose.Schema({
     timestamps: true
   })
 
-  contactSchema.index({ businessId: 1, type: 1 });
+
+contactSchema.index({ businessId: 1, type: 1 });
 contactSchema.index({ name: 'text' });
 
+
 const Contact = mongoose.model('Contact', contactSchema);
+
 
 export default Contact;

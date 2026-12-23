@@ -1,18 +1,29 @@
+import { Request, Response } from 'express';
 import Contact from '../models/Contact.js';
-import { contactSchema } from '../validation/schemas.js';
+import { contactSchema } from '../validations/schema.js';
 
 
-export const getContacts = async (req, res) => {
+export const getContacts = async (req: Request, res: Response) => {
     try {
-      const { type, search, page = 1, limit = 10 } = req.query;
-      const query = { businessId: req.user._id };
+      let { type, search, page = 1, limit = 10 } = req.query;
+      const query : {
+        businessId : string | undefined,
+        type?: 'customer' | 'vendor',
+        $text? : {
+          $search: string
+        }
+      } = { businessId: req.user?.id };
+
+      type = type as string
+      page = page as number
+      limit = limit as number
       
       if (type && ['customer', 'vendor'].includes(type)) {
-        query.type = type;
+        query.type = type as 'customer'| 'vendor';
       }
       
       if (search) {
-        query.$text = { $search: search };
+        query.$text = { $search: search as string };
       }
   
       const contacts = await Contact.find(query)
@@ -34,11 +45,11 @@ export const getContacts = async (req, res) => {
   }
 
 
-  export const getContactById = async (req, res) => {
+  export const getContactById = async (req: Request, res: Response) => {
     try {
       const contact = await Contact.findOne({
         _id: req.params.id,
-        businessId: req.user._id
+        businessId: req.user?.id
       });
   
       if (!contact) {
@@ -51,18 +62,18 @@ export const getContacts = async (req, res) => {
     }
   }
 
-  export const createContact = async (req, res) => {
+  export const createContact = async (req: Request, res: Response) => {
     try {
       const validatedData = contactSchema.parse(req.body);
       
       const contact = new Contact({
         ...validatedData,
-        businessId: req.user._id
+        businessId: req.user?.id
       });
   
       await contact.save();
       res.status(201).json(contact);
-    } catch (error) {
+    } catch (error : any) {
       if (error.name === 'ZodError') {
         return res.status(400).json({ error: error.errors });
       }
@@ -70,12 +81,12 @@ export const getContacts = async (req, res) => {
     }
   }
 
-  export const updateContact = async (req, res) => {
+  export const updateContact = async (req: Request, res: Response) => {
     try {
       const validatedData = contactSchema.parse(req.body);
       
       const contact = await Contact.findOneAndUpdate(
-        { _id: req.params.id, businessId: req.user._id },
+        { _id: req.params.id, businessId: req.user?.id },
         validatedData,
         { new: true, runValidators: true }
       );
@@ -85,7 +96,7 @@ export const getContacts = async (req, res) => {
       }
   
       res.json(contact);
-    } catch (error) {
+    } catch (error: any) {
       if (error.name === 'ZodError') {
         return res.status(400).json({ error: error.errors });
       }
@@ -94,11 +105,11 @@ export const getContacts = async (req, res) => {
   }
 
 
-  export const deleteContact = async (req, res) => {
+  export const deleteContact = async (req: Request, res: Response) => {
     try {
       const contact = await Contact.findOneAndDelete({
         _id: req.params.id,
-        businessId: req.user._id
+        businessId: req.user?.id
       });
   
       if (!contact) {

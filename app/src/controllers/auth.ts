@@ -1,16 +1,15 @@
-import User from "../models/User";
+import User from "../models/User.js";
 import jwt from "jsonwebtoken";
-import { userRegistrationSchema, loginSchema } from '../validation/schemas.js';
-import { JWT_SECRET } from "../config/config";
+import { userRegistrationSchema, loginSchema } from '../validations/schema.js';
+import { Request, Response } from "express";
 
 const JWT_SECRET = process.env.JWT_SECRET || 'secret';
 
 
-export const register = async (req, res) => {
+export const register = async (req : Request, res : Response) => {
     try {
       const validatedData = userRegistrationSchema.parse(req.body);
       
-      // Check if user already exists
       const existingUser = await User.findOne({
         $or: [
           { email: validatedData.email },
@@ -22,11 +21,9 @@ export const register = async (req, res) => {
         return res.status(400).json({ error: 'User already exists' });
       }
   
-      // Create new user
       const user = new User(validatedData);
       await user.save();
   
-      // Generate JWT token
       const token = jwt.sign(
         { userId: user._id },
         JWT_SECRET,
@@ -43,24 +40,24 @@ export const register = async (req, res) => {
           businessName: user.businessName
         }
       });
-    } catch (error) {
+    } catch (error:any) {
       if (error.name === 'ZodError') {
         return res.status(400).json({ error: error.errors });
       }
-      res.status(500).json({ error: 'Server error' });
+      res.status(500).json({ error: 'Server error, ' + error.message });
     }
   }
 
 
-  export const login = async (req, res) => {
+  export const login = async (req : Request, res : Response) => {
     try {
-      const { login, password } = loginSchema.parse(req.body);
+      const { email, password } = loginSchema.parse(req.body);
       
      
       const user = await User.findOne({
         $or: [
-          { email: login },
-          { username: login }
+          { email: email },
+          { username: email }
         ]
       });
   
@@ -69,7 +66,7 @@ export const register = async (req, res) => {
       }
   
      
-      const isValidPassword = await user.comparePassword(password);
+      const isValidPassword = await user.comparePassword(password)
       if (!isValidPassword) {
         return res.status(401).json({ error: 'Invalid credentials' });
       }
@@ -90,7 +87,7 @@ export const register = async (req, res) => {
           businessName: user.businessName
         }
       });
-    } catch (error) {
+    } catch (error:any) {
       if (error.name === 'ZodError') {
         return res.status(400).json({ error: error.errors });
       }
@@ -99,17 +96,17 @@ export const register = async (req, res) => {
   }
 
 
-  export const logout = (req, res) => {
+  export const logout = (req : Request, res : Response) => {
     res.json({ message: 'Logout successful' });
   }
 
-  export const getMe = (req, res) => {
+  export const getMe = (req : Request, res : Response) => {
     res.json({
       user: {
-        id: req.user._id,
-        username: req.user.username,
-        email: req.user.email,
-        businessName: req.user.businessName
+        id: req.user?.id,
+        username: req.user?.username,
+        email: req.user?.email,
+        businessName: req.user?.businessName
       }
     });
   }
